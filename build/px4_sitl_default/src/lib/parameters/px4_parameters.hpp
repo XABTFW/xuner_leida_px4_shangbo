@@ -555,6 +555,7 @@ enum class params : uint16_t {
 	CRDZ_ALT_DIFF,
 	CRDZ_APP_SPD,
 	CRDZ_DIST,
+	CRDZ_FB_OFF,
 	CRDZ_HOLD_EN,
 	CRDZ_HOLD_HRAD,
 	CRDZ_HOLD_MODE,
@@ -562,14 +563,13 @@ enum class params : uint16_t {
 	CRDZ_HOLD_T,
 	CRDZ_HOLD_VEL,
 	CRDZ_HOLD_VRAD,
+	CRDZ_LR_OFF,
 	CRDZ_SLOW_RAD,
 	CRDZ_TPOS_JMP,
 	CRDZ_TPOS_TC,
 	CRDZ_TVEL_TC,
 	CRDZ_VSLEW,
 	CRDZ_XY_OFF_EN,
-	CRDZ_X_OFF,
-	CRDZ_Y_OFF,
 	DBC_DIVE_ANG,
 	DBC_DRAG_COEF,
 	DBC_INIT_ALT,
@@ -4791,6 +4791,11 @@ static constexpr param_info_s parameters[] = {
 	},
 
 	{
+		.name = "CRDZ_FB_OFF",
+		.val = { .f = -5. },
+	},
+
+	{
 		.name = "CRDZ_HOLD_EN",
 		.val = { .i = 0},
 	},
@@ -4826,6 +4831,11 @@ static constexpr param_info_s parameters[] = {
 	},
 
 	{
+		.name = "CRDZ_LR_OFF",
+		.val = { .f = 0. },
+	},
+
+	{
 		.name = "CRDZ_SLOW_RAD",
 		.val = { .f = 5. },
 	},
@@ -4853,16 +4863,6 @@ static constexpr param_info_s parameters[] = {
 	{
 		.name = "CRDZ_XY_OFF_EN",
 		.val = { .i = 0},
-	},
-
-	{
-		.name = "CRDZ_X_OFF",
-		.val = { .f = -5. },
-	},
-
-	{
-		.name = "CRDZ_Y_OFF",
-		.val = { .f = 0. },
 	},
 
 	{
@@ -12936,21 +12936,21 @@ static constexpr param_type_t parameters_type[] = {
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_INT32,
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_INT32,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
-	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_INT32,
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_FLOAT,
+	PARAM_TYPE_INT32,
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_FLOAT,
 	PARAM_TYPE_FLOAT,

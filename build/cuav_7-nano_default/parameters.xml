@@ -4697,11 +4697,12 @@ target aircraft.</long_desc>
     </parameter>
     <parameter name="CRDZ_APP_SPD" default="20." type="FLOAT">
       <short_desc>Approach speed toward target position</short_desc>
-      <long_desc>Horizontal closing speed added while the rendezvous aircraft has not reached
-the desired target-relative position. Keep this above the target aircraft
-speed when the follower needs to catch up.
-Set to 0 to use the startup -v argument. The final horizontal velocity is
-limited to 50 m/s after target-velocity feed-forward is applied.</long_desc>
+      <long_desc>Horizontal closing velocity feed-forward added while the rendezvous aircraft
+has not reached the desired target-relative position. PX4's position loop
+also corrects the position error.
+Set to 0 to use the startup -v argument. The module's horizontal velocity
+feed-forward is limited to 50 m/s after target velocity is added. PX4's
+position controller applies its own limits to the combined command.</long_desc>
       <min>0</min>
       <max>50</max>
       <unit>m/s</unit>
@@ -4711,17 +4712,27 @@ limited to 50 m/s after target-velocity feed-forward is applied.</long_desc>
       <short_desc>Horizontal distance from target</short_desc>
       <long_desc>Desired horizontal distance for the rendezvous aircraft relative to the
 target aircraft. Set to 0 to track the target position without a horizontal
-offset. Negative values keep the startup offset from -d/-x/-y.</long_desc>
+offset. Negative values keep the startup offset from -d/-x.</long_desc>
       <min>-1</min>
       <max>100</max>
+      <unit>m</unit>
+      <decimal>1</decimal>
+    </parameter>
+    <parameter name="CRDZ_FB_OFF" default="-5." type="FLOAT">
+      <short_desc>Target forward/back offset</short_desc>
+      <long_desc>Longitudinal offset from the target aircraft used when CRDZ_XY_OFF_EN is set.
+Negative values point from the target back toward the rendezvous aircraft.
+Positive values are constrained to zero by the controller.</long_desc>
+      <min>-100</min>
+      <max>0</max>
       <unit>m</unit>
       <decimal>1</decimal>
     </parameter>
     <parameter name="CRDZ_HOLD_EN" default="0" type="INT32" boolean="true">
       <short_desc>Enable arrival hold</short_desc>
       <long_desc>A moving target inside the position threshold is followed using its live
-horizontal velocity, without horizontal position feedback that could command
-a U-turn after crossing the target point. A slow target is frozen only after
+position and velocity, without the module's additional approach velocity.
+PX4's position feedback remains active. A slow target is frozen only after
 relative velocity is below CRDZ_HOLD_VEL for CRDZ_HOLD_T seconds. Following
 resumes normal approach when target-relative error exceeds CRDZ_HOLD_REL.</long_desc>
     </parameter>
@@ -4736,7 +4747,7 @@ resumes normal approach when target-relative error exceeds CRDZ_HOLD_REL.</long_
     <parameter name="CRDZ_HOLD_MODE" default="0" type="INT32">
       <short_desc>Arrival hold position mode</short_desc>
       <long_desc>Selects which position error axes must be inside their hold radius. Moving
-target velocity following begins at this position threshold. A stationary
+target position/velocity following begins at this threshold. A stationary
 hold additionally requires relative speed below CRDZ_HOLD_VEL.</long_desc>
       <min>0</min>
       <max>2</max>
@@ -4768,7 +4779,7 @@ CRDZ_HOLD_MODE before entering arrival behavior.</long_desc>
       <short_desc>Arrival relative speed threshold</short_desc>
       <long_desc>Maximum follower-to-target relative speed allowed before stationary hold.
 This threshold also defines whether a target is slow enough for an absolute
-setpoint freeze. Faster targets use live horizontal velocity following.</long_desc>
+setpoint freeze. Faster targets use live position and velocity following.</long_desc>
       <min>0</min>
       <max>10</max>
       <unit>m/s</unit>
@@ -4782,11 +4793,20 @@ setpoint freeze. Faster targets use live horizontal velocity following.</long_de
       <unit>m</unit>
       <decimal>1</decimal>
     </parameter>
+    <parameter name="CRDZ_LR_OFF" default="0." type="FLOAT">
+      <short_desc>Target left/right offset</short_desc>
+      <long_desc>Retained for parameter compatibility. The controller always constrains the
+lateral line-of-sight offset to zero.</long_desc>
+      <min>-100</min>
+      <max>100</max>
+      <unit>m</unit>
+      <decimal>1</decimal>
+    </parameter>
     <parameter name="CRDZ_SLOW_RAD" default="5." type="FLOAT">
       <short_desc>Slowdown radius near target position</short_desc>
-      <long_desc>The commanded closing speed scales down inside this radius. It is also
-limited by a stopping-distance profile derived from CRDZ_VSLEW, so braking
-starts before the aircraft reaches the target-relative position.</long_desc>
+      <long_desc>The module's closing velocity feed-forward scales down inside this radius.
+It is also limited by a stopping-distance profile derived from CRDZ_VSLEW.
+PX4's position-error correction remains active independently of this profile.</long_desc>
       <min>0.5</min>
       <max>100</max>
       <unit>m</unit>
@@ -4803,7 +4823,7 @@ Set to 0 to disable jump limiting.</long_desc>
       <unit>m</unit>
       <decimal>1</decimal>
     </parameter>
-    <parameter name="CRDZ_TPOS_TC" default="0." type="FLOAT">
+    <parameter name="CRDZ_TPOS_TC" default="0.3" type="FLOAT">
       <short_desc>Target position low-pass time constant</short_desc>
       <long_desc>Applies a first-order low-pass filter to the target aircraft local NED
 position before generating the rendezvous position and velocity setpoints.
@@ -4815,7 +4835,7 @@ Set to 0 to disable position filtering.</long_desc>
       <unit>s</unit>
       <decimal>2</decimal>
     </parameter>
-    <parameter name="CRDZ_TVEL_TC" default="0." type="FLOAT">
+    <parameter name="CRDZ_TVEL_TC" default="0.3" type="FLOAT">
       <short_desc>Target velocity low-pass time constant</short_desc>
       <long_desc>Applies a first-order low-pass filter to the target aircraft NED velocity
 feed-forward before it is added to the rendezvous approach velocity.
@@ -4827,8 +4847,9 @@ Set to 0 to disable velocity filtering.</long_desc>
     </parameter>
     <parameter name="CRDZ_VSLEW" default="5." type="FLOAT">
       <short_desc>Horizontal velocity slew limit</short_desc>
-      <long_desc>Limits how quickly the rendezvous horizontal velocity setpoint may change and
-supplies the deceleration used by the stopping-distance approach profile.
+      <long_desc>Limits how quickly the module's horizontal velocity feed-forward may change
+and supplies deceleration for its stopping-distance approach profile. This
+does not limit PX4's additional position-error correction.
 Set to 0 to use the safe default of 5 m/s^2.</long_desc>
       <min>0</min>
       <max>20</max>
@@ -4837,28 +4858,10 @@ Set to 0 to use the safe default of 5 m/s^2.</long_desc>
     </parameter>
     <parameter name="CRDZ_XY_OFF_EN" default="0" type="INT32" boolean="true">
       <short_desc>Enable explicit horizontal offsets</short_desc>
-      <long_desc>When enabled, CRDZ_X_OFF and CRDZ_Y_OFF directly define the target-relative
-NED horizontal offset. CRDZ_DIST is ignored for horizontal offset generation.
-Keep disabled to use the legacy CRDZ_DIST scaling of the startup -x/-y
-offset direction.</long_desc>
-    </parameter>
-    <parameter name="CRDZ_X_OFF" default="-5." type="FLOAT">
-      <short_desc>Target NED X offset</short_desc>
-      <long_desc>Exact NED X offset from the target aircraft used when CRDZ_XY_OFF_EN is set.
-Positive is North in the local NED frame.</long_desc>
-      <min>-100</min>
-      <max>100</max>
-      <unit>m</unit>
-      <decimal>1</decimal>
-    </parameter>
-    <parameter name="CRDZ_Y_OFF" default="0." type="FLOAT">
-      <short_desc>Target NED Y offset</short_desc>
-      <long_desc>Exact NED Y offset from the target aircraft used when CRDZ_XY_OFF_EN is set.
-Positive is East in the local NED frame.</long_desc>
-      <min>-100</min>
-      <max>100</max>
-      <unit>m</unit>
-      <decimal>1</decimal>
+      <long_desc>When enabled, CRDZ_FB_OFF defines the longitudinal offset in the horizontal
+line-of-sight frame from the rendezvous aircraft toward the target. Lateral
+offset is always zero. CRDZ_DIST is ignored for horizontal offset generation.
+Keep disabled to use CRDZ_DIST as a distance toward the rendezvous aircraft.</long_desc>
     </parameter>
   </group>
   <group name="DShot">

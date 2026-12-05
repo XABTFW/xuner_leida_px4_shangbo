@@ -89,12 +89,13 @@ PARAM_DEFINE_FLOAT(CRDZ_LR_OFF, 0.f);
 /**
  * Approach speed toward target position
  *
- * Horizontal closing speed added while the rendezvous aircraft has not reached
- * the desired target-relative position. Keep this above the target aircraft
- * speed when the follower needs to catch up.
+ * Horizontal closing velocity feed-forward added while the rendezvous aircraft
+ * has not reached the desired target-relative position. PX4's position loop
+ * also corrects the position error.
  *
- * Set to 0 to use the startup -v argument. The final horizontal velocity is
- * limited to 50 m/s after target-velocity feed-forward is applied.
+ * Set to 0 to use the startup -v argument. The module's horizontal velocity
+ * feed-forward is limited to 50 m/s after target velocity is added. PX4's
+ * position controller applies its own limits to the combined command.
  *
  * @unit m/s
  * @min 0
@@ -107,9 +108,9 @@ PARAM_DEFINE_FLOAT(CRDZ_APP_SPD, 20.f);
 /**
  * Slowdown radius near target position
  *
- * The commanded closing speed scales down inside this radius. It is also
- * limited by a stopping-distance profile derived from CRDZ_VSLEW, so braking
- * starts before the aircraft reaches the target-relative position.
+ * The module's closing velocity feed-forward scales down inside this radius.
+ * It is also limited by a stopping-distance profile derived from CRDZ_VSLEW.
+ * PX4's position-error correction remains active independently of this profile.
  *
  * @unit m
  * @min 0.5
@@ -123,8 +124,8 @@ PARAM_DEFINE_FLOAT(CRDZ_SLOW_RAD, 5.f);
  * Enable arrival hold
  *
  * A moving target inside the position threshold is followed using its live
- * horizontal velocity, without horizontal position feedback that could command
- * a U-turn after crossing the target point. A slow target is frozen only after
+ * position and velocity, without the module's additional approach velocity.
+ * PX4's position feedback remains active. A slow target is frozen only after
  * relative velocity is below CRDZ_HOLD_VEL for CRDZ_HOLD_T seconds. Following
  * resumes normal approach when target-relative error exceeds CRDZ_HOLD_REL.
  *
@@ -137,7 +138,7 @@ PARAM_DEFINE_INT32(CRDZ_HOLD_EN, 0);
  * Arrival hold position mode
  *
  * Selects which position error axes must be inside their hold radius. Moving
- * target velocity following begins at this position threshold. A stationary
+ * target position/velocity following begins at this threshold. A stationary
  * hold additionally requires relative speed below CRDZ_HOLD_VEL.
  *
  * @value 0 Horizontal and vertical
@@ -180,7 +181,7 @@ PARAM_DEFINE_FLOAT(CRDZ_HOLD_VRAD, 1.5f);
  *
  * Maximum follower-to-target relative speed allowed before stationary hold.
  * This threshold also defines whether a target is slow enough for an absolute
- * setpoint freeze. Faster targets use live horizontal velocity following.
+ * setpoint freeze. Faster targets use live position and velocity following.
  *
  * @unit m/s
  * @min 0
@@ -221,8 +222,9 @@ PARAM_DEFINE_FLOAT(CRDZ_HOLD_REL, 5.f);
 /**
  * Horizontal velocity slew limit
  *
- * Limits how quickly the rendezvous horizontal velocity setpoint may change and
- * supplies the deceleration used by the stopping-distance approach profile.
+ * Limits how quickly the module's horizontal velocity feed-forward may change
+ * and supplies deceleration for its stopping-distance approach profile. This
+ * does not limit PX4's additional position-error correction.
  * Set to 0 to use the safe default of 5 m/s^2.
  *
  * @unit m/s^2
@@ -249,7 +251,7 @@ PARAM_DEFINE_FLOAT(CRDZ_VSLEW, 5.f);
  * @decimal 2
  * @group Cooperative Rendezvous
  */
-PARAM_DEFINE_FLOAT(CRDZ_TPOS_TC, 0.f);
+PARAM_DEFINE_FLOAT(CRDZ_TPOS_TC, 0.3f);
 
 /**
  * Target velocity low-pass time constant
@@ -265,7 +267,7 @@ PARAM_DEFINE_FLOAT(CRDZ_TPOS_TC, 0.f);
  * @decimal 2
  * @group Cooperative Rendezvous
  */
-PARAM_DEFINE_FLOAT(CRDZ_TVEL_TC, 0.f);
+PARAM_DEFINE_FLOAT(CRDZ_TVEL_TC, 0.3f);
 
 /**
  * Target position jump limit

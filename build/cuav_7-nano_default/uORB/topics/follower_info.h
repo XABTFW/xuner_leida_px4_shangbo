@@ -41,6 +41,7 @@
 
 
 #ifndef __cplusplus
+#define FOLLOWER_INFO_ORB_QUEUE_LENGTH 8
 
 #endif
 
@@ -66,6 +67,7 @@ struct follower_info_s {
 
 
 #ifdef __cplusplus
+	static constexpr uint8_t ORB_QUEUE_LENGTH = 8;
 
 #endif
 };

@@ -4926,9 +4926,19 @@ limited to 50 m/s after target-velocity feed-forward is applied.</long_desc>
       <short_desc>Horizontal distance from target</short_desc>
       <long_desc>Desired horizontal distance for the rendezvous aircraft relative to the
 target aircraft. Set to 0 to track the target position without a horizontal
-offset. Negative values keep the startup offset from -d/-x/-y.</long_desc>
+offset. Negative values keep the startup offset from -d/-x.</long_desc>
       <min>-1</min>
       <max>100</max>
+      <unit>m</unit>
+      <decimal>1</decimal>
+    </parameter>
+    <parameter name="CRDZ_FB_OFF" default="-5." type="FLOAT">
+      <short_desc>Target forward/back offset</short_desc>
+      <long_desc>Longitudinal offset from the target aircraft used when CRDZ_XY_OFF_EN is set.
+Negative values point from the target back toward the rendezvous aircraft.
+Positive values are constrained to zero by the controller.</long_desc>
+      <min>-100</min>
+      <max>0</max>
       <unit>m</unit>
       <decimal>1</decimal>
     </parameter>
@@ -4997,6 +5007,15 @@ setpoint freeze. Faster targets use live horizontal velocity following.</long_de
       <unit>m</unit>
       <decimal>1</decimal>
     </parameter>
+    <parameter name="CRDZ_LR_OFF" default="0." type="FLOAT">
+      <short_desc>Target left/right offset</short_desc>
+      <long_desc>Retained for parameter compatibility. The controller always constrains the
+lateral line-of-sight offset to zero.</long_desc>
+      <min>-100</min>
+      <max>100</max>
+      <unit>m</unit>
+      <decimal>1</decimal>
+    </parameter>
     <parameter name="CRDZ_SLOW_RAD" default="5." type="FLOAT">
       <short_desc>Slowdown radius near target position</short_desc>
       <long_desc>The commanded closing speed scales down inside this radius. It is also
@@ -5052,28 +5071,10 @@ Set to 0 to use the safe default of 5 m/s^2.</long_desc>
     </parameter>
     <parameter name="CRDZ_XY_OFF_EN" default="0" type="INT32" boolean="true">
       <short_desc>Enable explicit horizontal offsets</short_desc>
-      <long_desc>When enabled, CRDZ_X_OFF and CRDZ_Y_OFF directly define the target-relative
-NED horizontal offset. CRDZ_DIST is ignored for horizontal offset generation.
-Keep disabled to use the legacy CRDZ_DIST scaling of the startup -x/-y
-offset direction.</long_desc>
-    </parameter>
-    <parameter name="CRDZ_X_OFF" default="-5." type="FLOAT">
-      <short_desc>Target NED X offset</short_desc>
-      <long_desc>Exact NED X offset from the target aircraft used when CRDZ_XY_OFF_EN is set.
-Positive is North in the local NED frame.</long_desc>
-      <min>-100</min>
-      <max>100</max>
-      <unit>m</unit>
-      <decimal>1</decimal>
-    </parameter>
-    <parameter name="CRDZ_Y_OFF" default="0." type="FLOAT">
-      <short_desc>Target NED Y offset</short_desc>
-      <long_desc>Exact NED Y offset from the target aircraft used when CRDZ_XY_OFF_EN is set.
-Positive is East in the local NED frame.</long_desc>
-      <min>-100</min>
-      <max>100</max>
-      <unit>m</unit>
-      <decimal>1</decimal>
+      <long_desc>When enabled, CRDZ_FB_OFF defines the longitudinal offset in the horizontal
+line-of-sight frame from the rendezvous aircraft toward the target. Lateral
+offset is always zero. CRDZ_DIST is ignored for horizontal offset generation.
+Keep disabled to use CRDZ_DIST as a distance toward the rendezvous aircraft.</long_desc>
     </parameter>
   </group>
   <group name="DYT Gimbal">

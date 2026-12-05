@@ -11,3 +11,6 @@ float64 yaw	  	  # follower yaw (only for multirotors), in rad [-PI..PI), NaN = 
 float64 yawspeed  # follower yawspeed (only for multirotors, in rad/s)
 uint32 land       # ture if leader landing
 uint8 at_target   # 1 if follower has reached target position (for collision avoidance priority)
+
+# Preserve short bursts from multiple target IDs until subscribers drain them.
+uint8 ORB_QUEUE_LENGTH = 8

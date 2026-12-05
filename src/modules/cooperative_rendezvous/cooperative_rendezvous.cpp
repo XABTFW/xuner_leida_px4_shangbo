@@ -183,6 +183,7 @@ bool CooperativeRendezvous::target_state_local(const vehicle_local_position_s &l
 		reset_target_filter();
 		_target_forward_xy.zero();
 		_target_direction_valid = false;
+		_target_yaw = NAN;
 		return false;
 	}
 
@@ -190,6 +191,7 @@ bool CooperativeRendezvous::target_state_local(const vehicle_local_position_s &l
 		reset_target_filter();
 		_target_forward_xy.zero();
 		_target_direction_valid = false;
+		_target_yaw = NAN;
 		return false;
 	}
 
@@ -201,7 +203,17 @@ bool CooperativeRendezvous::target_state_local(const vehicle_local_position_s &l
 		reset_target_filter();
 		_target_forward_xy.zero();
 		_target_direction_valid = false;
+		_target_yaw = NAN;
 		return false;
+	}
+
+	// Point the body X axis at the latest radar target, before position filtering
+	// or follow offsets. As in 1.17, retain the last direction near zero LOS.
+	const matrix::Vector2f radar_los_xy(x - local_pos.x, y - local_pos.y);
+	const float radar_horizontal_distance = radar_los_xy.norm();
+
+	if (radar_los_xy.isAllFinite() && PX4_ISFINITE(radar_horizontal_distance) && radar_horizontal_distance > 0.5f) {
+		_target_yaw = atan2f(radar_los_xy(1), radar_los_xy(0));
 	}
 
 	// Radar altitude is AGL. The local NED origin is the ground reference, so altitude above ground is negative NED z.
@@ -444,9 +456,9 @@ bool CooperativeRendezvous::update_arrival_hold(matrix::Vector3f &target_positio
 		}
 	}
 
-	// Capture a moving target as soon as it enters the arrival radius. From this
-	// point the horizontal controller follows target velocity instead of chasing
-	// an absolute point that may move behind the aircraft and command a U-turn.
+	// Capture a moving target as soon as it enters the arrival radius. Suppress
+	// the module's additional approach velocity, but keep the live position and
+	// target velocity setpoints so PX4's position loop can correct tracking error.
 	if (!target_slow && position_arrived) {
 		_arrival_follow_active = true;
 		_arrival_hold_candidate_since = 0;
@@ -671,17 +683,13 @@ void CooperativeRendezvous::run_rendezvous(const vehicle_local_position_s &local
 	}
 
 	matrix::Vector3f current_position(local_pos.x, local_pos.y, local_pos.z);
-	matrix::Vector3f live_error = target_position - current_position;
-	matrix::Vector2f live_horizontal_error(live_error(0), live_error(1));
-	const float live_horizontal_distance = live_horizontal_error.norm();
 	float yaw = PX4_ISFINITE(local_pos.heading) ? local_pos.heading : 0.f;
-
-	if (live_horizontal_distance > 0.5f) {
-		// NED yaw is measured clockwise from North: atan2(East error, North error).
-		yaw = atan2f(live_horizontal_error(1), live_horizontal_error(0));
-	}
-
 	const bool arrival_holding = update_arrival_hold(target_position, target_velocity, local_pos, yaw);
+
+	// Heading follows the real target LOS even during arrival follow/hold, not
+	// the offset waypoint or target velocity. NED yaw is atan2(East, North).
+	yaw = PX4_ISFINITE(_target_yaw) ? _target_yaw : (PX4_ISFINITE(local_pos.heading) ? local_pos.heading : 0.f);
+
 	const bool arrival_following = _arrival_follow_active;
 	matrix::Vector3f to_target = target_position - current_position;
 	const float distance = to_target.norm();
@@ -738,33 +746,11 @@ void CooperativeRendezvous::run_rendezvous(const vehicle_local_position_s &local
 		velocity_sp(1) = velocity_sp_xy(1);
 	}
 
-	matrix::Vector3f control_position = target_position;
-
-	if (!_arrival_hold_active) {
-		// Horizontal tracking is generated explicitly above. Do not also feed the
-		// horizontal position error into PX4's position loop, otherwise that hidden
-		// correction can defeat the braking profile and command a U-turn after crossing.
-		// Altitude remains position-controlled through control_position(2).
-		control_position(0) = NAN;
-		control_position(1) = NAN;
-	}
-
-	if (arrival_following) {
-		const matrix::Vector2f target_velocity_xy(target_velocity);
-
-		if (target_velocity_xy.norm() > 0.5f) {
-			yaw = atan2f(target_velocity(1), target_velocity(0));
-		}
-
-	} else if (!_arrival_hold_active && horizontal_distance <= capture_radius && PX4_ISFINITE(local_pos.heading)) {
-		// A slow/stationary target can move from just ahead to just behind while the
-		// follower is braking. Keep current heading in the capture radius instead of
-		// flipping yaw by 180 degrees for that small sign change in position error.
-		yaw = local_pos.heading;
-	}
-
 	publish_offboard_heartbeat(true, false);
-	publish_trajectory_setpoint(control_position, velocity_sp, yaw);
+	// Keep the desired position on all axes, as in the 1.17 rendezvous module.
+	// Target velocity and the module's bounded approach velocity are feed-forward;
+	// PX4's position controller also corrects the remaining position error.
+	publish_trajectory_setpoint(target_position, velocity_sp, yaw);
 
 	request_arm(status);
 
@@ -907,6 +893,7 @@ void CooperativeRendezvous::Run()
 	if (!controlling_vehicle) {
 		_target_forward_xy.zero();
 		_target_direction_valid = false;
+		_target_yaw = NAN;
 	}
 
 	if (!local_position_valid(local_pos)) {
@@ -995,7 +982,7 @@ int CooperativeRendezvous::print_status()
 		 (double)_param_arrival_hold_vertical_radius.get(),
 		 (double)_param_arrival_hold_velocity.get(), (double)_param_arrival_hold_time.get(),
 		 (double)_param_arrival_hold_release.get());
-	PX4_INFO("radar control: altitude=AGL xy=braking_velocity z=position xy_max=%.1fm/s z_ff_max=%.1fm/s",
+	PX4_INFO("radar control: altitude=AGL xy=position_velocity z=position xy_ff_max=%.1fm/s z_ff_max=%.1fm/s",
 		 (double)MAX_HORIZONTAL_SPEED_M_S, (double)MAX_VERTICAL_SPEED_M_S);
 	return 0;
 }

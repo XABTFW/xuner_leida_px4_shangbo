@@ -124,6 +124,7 @@ private:
 	matrix::Vector3f _target_velocity_filtered{};
 	matrix::Vector2f _target_forward_xy{};
 	bool _target_direction_valid{false};
+	float _target_yaw{NAN}; // Latest raw target LOS, independent of the filtered/offset follow point.
 	matrix::Vector3f _arrival_hold_position{};
 	float _arrival_hold_yaw{NAN};
 
